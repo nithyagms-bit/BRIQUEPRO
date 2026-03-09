@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Brique Pro — Controle de Revenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-icon">🛍️</span>
+    <span class="logo-text">Brique<strong>Pro</strong></span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="#" class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">📊</span><span>Dashboard</span>
+    </a>
+    <a href="#" class="nav-item" data-page="compras">
+      <span class="nav-icon">🛒</span><span>Compras</span>
+    </a>
+    <a href="#" class="nav-item" data-page="vendas">
+      <span class="nav-icon">💰</span><span>Vendas</span>
+    </a>
+    <a href="#" class="nav-item" data-page="estoque">
+      <span class="nav-icon">📦</span><span>Estoque</span>
+    </a>
+    <a href="#" class="nav-item" data-page="tabela">
+      <span class="nav-icon">📋</span><span>Tabela</span>
+    </a>
+    <a href="#" class="nav-item" data-page="graficos">
+      <span class="nav-icon">📈</span><span>Gráficos</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn-export" onclick="exportarDados()">⬆️ Exportar</button>
+    <label class="btn-import">⬇️ Importar<input type="file" accept=".json" onchange="importarDados(event)" style="display:none"></label>
+  </div>
+</aside>
+
+<!-- TOPBAR MOBILE -->
+<header class="topbar">
+  <button class="hamburger" onclick="toggleSidebar()">☰</button>
+  <span class="topbar-title">🛍️ BriquePro</span>
+  <div style="width:40px"></div>
+</header>
+
+<!-- MAIN CONTENT -->
+<main class="main-content" id="mainContent">
+
+  <!-- ===== DASHBOARD ===== -->
+  <section id="page-dashboard" class="page active">
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <span class="page-subtitle" id="dashboard-date"></span>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">Lucro Total</div>
+        <div class="kpi-value" id="kpi-lucro">R$ 0,00</div>
+        <div class="kpi-sub" id="kpi-lucro-sub">—</div>
+      </div>
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Vendido na Semana</div>
+        <div class="kpi-value" id="kpi-semana">R$ 0,00</div>
+        <div class="kpi-sub" id="kpi-semana-sub">— vendas</div>
+      </div>
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-label">Vendido no Mês</div>
+        <div class="kpi-value" id="kpi-mes">R$ 0,00</div>
+        <div class="kpi-sub" id="kpi-mes-sub">— vendas</div>
+      </div>
+      <div class="kpi-card kpi-orange">
+        <div class="kpi-label">Total de Vendas</div>
+        <div class="kpi-value" id="kpi-total-vendas">0</div>
+        <div class="kpi-sub" id="kpi-ticket">Ticket médio: R$ —</div>
+      </div>
+      <div class="kpi-card kpi-teal">
+        <div class="kpi-label">Em Estoque</div>
+        <div class="kpi-value" id="kpi-estoque">0</div>
+        <div class="kpi-sub" id="kpi-estoque-val">R$ 0,00 investidos</div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div class="kpi-label">Tempo Médio Venda</div>
+        <div class="kpi-value" id="kpi-tempo">0 dias</div>
+        <div class="kpi-sub">para vender</div>
+      </div>
+    </div>
+
+    <div class="dash-charts">
+      <div class="chart-card">
+        <h3>💰 Vendas por Mês</h3>
+        <canvas id="chartVendasMes"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>🏷️ Lucro por Categoria</h3>
+        <canvas id="chartLucroCategoria"></canvas>
+      </div>
+    </div>
+
+    <div class="dash-recentes">
+      <h3>🕐 Últimas Vendas</h3>
+      <div id="lista-recentes"></div>
+    </div>
+  </section>
+
+  <!-- ===== COMPRAS ===== -->
+  <section id="page-compras" class="page">
+    <div class="page-header">
+      <h1>Registrar Compra</h1>
+      <button class="btn-primary" onclick="abrirModalCompra()">+ Nova Compra</button>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table" id="tbl-compras">
+        <thead>
+          <tr>
+            <th>Produto</th><th>Categoria</th><th>Data</th>
+            <th>Valor Item</th><th>Busca</th><th>Reparo</th>
+            <th>Custo Total</th><th>Status</th><th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-compras"></tbody>
+      </table>
+      <div class="empty-state" id="empty-compras">
+        <div class="empty-icon">🛒</div>
+        <p>Nenhuma compra registrada ainda</p>
+        <button class="btn-primary" onclick="abrirModalCompra()">Registrar primeira compra</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VENDAS ===== -->
+  <section id="page-vendas" class="page">
+    <div class="page-header">
+      <h1>Registrar Venda</h1>
+      <button class="btn-primary" onclick="abrirModalVenda()">+ Nova Venda</button>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table" id="tbl-vendas">
+        <thead>
+          <tr>
+            <th>Produto</th><th>Categoria</th><th>Data Venda</th>
+            <th>Valor Venda</th><th>Taxa Entrega</th><th>Custo Entrega</th>
+            <th>Receita Total</th><th>Lucro</th><th>Dias</th><th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-vendas"></tbody>
+      </table>
+      <div class="empty-state" id="empty-vendas">
+        <div class="empty-icon">💰</div>
+        <p>Nenhuma venda registrada ainda</p>
+        <button class="btn-primary" onclick="abrirModalVenda()">Registrar primeira venda</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ESTOQUE ===== -->
+  <section id="page-estoque" class="page">
+    <div class="page-header">
+      <h1>Estoque</h1>
+      <div class="filter-bar">
+        <select id="filtro-cat" onchange="filtrarEstoque()">
+          <option value="">Todas categorias</option>
+          <option>TV</option><option>Celular</option><option>Eletrônico</option>
+          <option>Roupa</option><option>Calçado</option><option>Móvel</option>
+          <option>Decoração</option><option>Outro</option>
+        </select>
+        <select id="filtro-status" onchange="filtrarEstoque()">
+          <option value="">Todos</option>
+          <option value="disponivel">Disponível</option>
+          <option value="vendido">Vendido</option>
+        </select>
+      </div>
+    </div>
+    <div class="estoque-grid" id="estoque-grid"></div>
+    <div class="empty-state" id="empty-estoque" style="display:none">
+      <div class="empty-icon">📦</div>
+      <p>Nenhum item encontrado</p>
+    </div>
+  </section>
+
+  <!-- ===== TABELA ===== -->
+  <section id="page-tabela" class="page">
+    <div class="page-header">
+      <h1>Tabela Completa</h1>
+      <div class="filter-bar">
+        <input type="text" id="busca-tabela" placeholder="🔍 Buscar produto..." oninput="filtrarTabela()">
+        <select id="filtro-tabela-cat" onchange="filtrarTabela()">
+          <option value="">Todas categorias</option>
+          <option>TV</option><option>Celular</option><option>Eletrônico</option>
+          <option>Roupa</option><option>Calçado</option><option>Móvel</option>
+          <option>Decoração</option><option>Outro</option>
+        </select>
+        <select id="filtro-tabela-status" onchange="filtrarTabela()">
+          <option value="">Todos</option>
+          <option value="disponivel">Disponível</option>
+          <option value="vendido">Vendido</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Produto</th><th>Categoria</th><th>Data Compra</th>
+            <th>Custo Total</th><th>Data Venda</th><th>Valor Venda</th>
+            <th>Lucro</th><th>Dias p/ Vender</th><th>Status</th><th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-tabela"></tbody>
+      </table>
+      <div class="empty-state" id="empty-tabela" style="display:none">
+        <div class="empty-icon">📋</div>
+        <p>Nenhum item encontrado</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== GRÁFICOS ===== -->
+  <section id="page-graficos" class="page">
+    <div class="page-header"><h1>Gráficos</h1></div>
+    <div class="charts-grid">
+      <div class="chart-card chart-big">
+        <h3>📅 Receita x Custo x Lucro por Mês</h3>
+        <canvas id="chartReceitaCusto"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>🥧 Quantidade por Categoria</h3>
+        <canvas id="chartQtdCategoria"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>📦 Lucro por Categoria</h3>
+        <canvas id="chartLucroCategoria2"></canvas>
+      </div>
+      <div class="chart-card chart-big">
+        <h3>📆 Vendas por Mês (Quantidade)</h3>
+        <canvas id="chartVendasQtd"></canvas>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== MODAL COMPRA ===== -->
+<div class="modal-overlay" id="modal-compra" onclick="fecharModalSe(event,'modal-compra')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-compra-titulo">🛒 Nova Compra</h2>
+      <button class="modal-close" onclick="fecharModal('modal-compra')">✕</button>
+    </div>
+
+    <div class="modal-tabs">
+      <button class="modal-tab active" onclick="modalTab('compra','item',this)">📦 Produto</button>
+      <button class="modal-tab" onclick="modalTab('compra','custos',this)">🔧 Custos</button>
+    </div>
+
+    <input type="hidden" id="compra-id">
+
+    <div id="compra-tab-item" class="modal-tab-content">
+      <div class="form-grid">
+        <div class="field full">
+          <label>Nome do Produto *</label>
+          <input type="text" id="c-nome" placeholder="Ex: TV Samsung 32', iPhone 11...">
+        </div>
+        <div class="field">
+          <label>Categoria *</label>
+          <select id="c-cat">
+            <option value="">Selecione...</option>
+            <option>TV</option><option>Celular</option><option>Eletrônico</option>
+            <option>Roupa</option><option>Calçado</option><option>Móvel</option>
+            <option>Decoração</option><option>Outro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Data da Compra *</label>
+          <input type="date" id="c-data">
+        </div>
+        <div class="field">
+          <label>💸 Valor Pago</label>
+          <input type="number" id="c-valor" min="0" step="0.01" placeholder="0,00" oninput="calcularCustoTotal()">
+        </div>
+        <div class="field full">
+          <label>Observações</label>
+          <textarea id="c-obs" rows="2" placeholder="Condição, onde comprou..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="compra-tab-custos" class="modal-tab-content" style="display:none">
+      <div class="form-grid">
+        <div class="field">
+          <label>🚗 Custo para Buscar</label>
+          <input type="number" id="c-busca" min="0" step="0.01" placeholder="0,00" oninput="calcularCustoTotal()">
+        </div>
+        <div class="field">
+          <label>🔧 Custo de Reparo / Item Extra</label>
+          <input type="number" id="c-reparo" min="0" step="0.01" placeholder="0,00" oninput="calcularCustoTotal()">
+        </div>
+        <div class="field full">
+          <label>Descrição do reparo/item</label>
+          <input type="text" id="c-reparo-desc" placeholder="Ex: Controle remoto, cabo HDMI, tela trocada...">
+        </div>
+      </div>
+      <div class="custo-resumo">
+        <div class="custo-linha"><span>💸 Valor do produto</span><span id="cr-produto">R$ 0,00</span></div>
+        <div class="custo-linha"><span>🚗 Custo de busca</span><span id="cr-busca">R$ 0,00</span></div>
+        <div class="custo-linha"><span>🔧 Reparo / Extra</span><span id="cr-reparo">R$ 0,00</span></div>
+        <div class="custo-linha total"><span>💰 CUSTO TOTAL</span><span id="cr-total">R$ 0,00</span></div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="fecharModal('modal-compra')">Cancelar</button>
+      <button class="btn-primary" onclick="salvarCompra()">Salvar Compra 🛒</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL VENDA ===== -->
+<div class="modal-overlay" id="modal-venda" onclick="fecharModalSe(event,'modal-venda')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-venda-titulo">💰 Nova Venda</h2>
+      <button class="modal-close" onclick="fecharModal('modal-venda')">✕</button>
+    </div>
+
+    <input type="hidden" id="venda-id">
+
+    <div class="form-grid">
+      <div class="field full">
+        <label>Produto *</label>
+        <div class="campo-busca">
+          <input type="text" id="v-busca" placeholder="🔍 Buscar produto disponível..." oninput="filtrarProdutosVenda()">
+          <div class="dropdown-produtos" id="dropdown-produtos"></div>
+        </div>
+        <div id="v-produto-selecionado" class="produto-selecionado" style="display:none">
+          <div class="ps-nome" id="v-ps-nome"></div>
+          <div class="ps-info" id="v-ps-info"></div>
+          <button class="ps-limpar" onclick="limparProdutoVenda()">✕</button>
+        </div>
+        <input type="hidden" id="v-produto-id">
+      </div>
+      <div class="field">
+        <label>📅 Data da Venda *</label>
+        <input type="date" id="v-data">
+      </div>
+      <div class="field">
+        <label>💰 Valor da Venda *</label>
+        <input type="number" id="v-valor" min="0" step="0.01" placeholder="0,00" oninput="calcularLucroVenda()">
+      </div>
+      <div class="field full">
+        <label>🚚 Houve Entrega?</label>
+        <div class="toggle-group">
+          <button class="toggle-btn active" id="entrega-nao" onclick="toggleEntrega(false)">Não</button>
+          <button class="toggle-btn" id="entrega-sim" onclick="toggleEntrega(true)">Sim</button>
+        </div>
+      </div>
+      <div id="entrega-campos" style="display:none;grid-column:1/-1">
+        <div class="form-grid">
+          <div class="field">
+            <label>💵 Taxa de Entrega Cobrada</label>
+            <input type="number" id="v-taxa" min="0" step="0.01" placeholder="0,00" oninput="calcularLucroVenda()">
+          </div>
+          <div class="field">
+            <label>💸 Custo da Entrega (pago)</label>
+            <input type="number" id="v-custo-entrega" min="0" step="0.01" placeholder="0,00" oninput="calcularLucroVenda()">
+          </div>
+          <div class="field full">
+            <label>👤 Entregador</label>
+            <input type="text" id="v-entregador" placeholder="Nome do entregador...">
+          </div>
+        </div>
+      </div>
+      <div class="field full">
+        <label>Observações</label>
+        <textarea id="v-obs" rows="2" placeholder="Detalhes da venda..."></textarea>
+      </div>
+    </div>
+
+    <div class="venda-resumo" id="venda-resumo" style="display:none">
+      <div class="custo-linha"><span>💰 Valor da Venda</span><span id="vr-venda">R$ 0,00</span></div>
+      <div class="custo-linha"><span>🚚 Taxa de Entrega</span><span id="vr-taxa">R$ 0,00</span></div>
+      <div class="custo-linha"><span>📥 Receita Total</span><span id="vr-receita">R$ 0,00</span></div>
+      <div class="custo-linha"><span>📤 Custo do Produto</span><span id="vr-custo-produto">R$ 0,00</span></div>
+      <div class="custo-linha"><span>🚚 Custo Entrega</span><span id="vr-custo-entrega">R$ 0,00</span></div>
+      <div class="custo-linha total" id="vr-lucro-linha"><span>✨ LUCRO</span><span id="vr-lucro">R$ 0,00</span></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="fecharModal('modal-venda')">Cancelar</button>
+      <button class="btn-primary" onclick="salvarVenda()">Confirmar Venda ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+</div>
+
+<!-- CONFIG SUPABASE (será preenchido pelo usuário) -->
+<div id="config-screen" style="display:none">
+  <div class="config-box">
+    <h2>⚙️ Configurar Supabase</h2>
+    <p>Cole as credenciais do seu projeto Supabase:</p>
+    <div class="field">
+      <label>URL do Projeto</label>
+      <input type="text" id="cfg-url" placeholder="https://xxxx.supabase.co">
+    </div>
+    <div class="field">
+      <label>Anon Key (chave pública)</label>
+      <input type="text" id="cfg-key" placeholder="eyJhbGci...">
+    </div>
+    <button class="btn-primary" onclick="salvarConfig()" style="margin-top:16px;width:100%">Conectar →</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
